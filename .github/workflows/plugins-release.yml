@@ -1,0 +1,95 @@
+name: "CD: Draft Plugin Release"
+
+# Run from the Actions tab. Builds the plugin at the chosen ref and creates a
+# draft release. The tag does not exist until the draft is published, so a
+# bad run is fixed by deleting the draft and running this again.
+on:
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: "Plugin to release"
+        required: true
+        type: choice
+        options:
+          - minimal-diff
+      ref:
+        description: "Branch or commit to release (the version comes from its package.json)"
+        required: true
+        default: develop
+        type: string
+
+concurrency:
+  group: cd-${{ inputs.plugin }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      NAME: ${{ inputs.plugin }}
+      DIR: plugins/${{ inputs.plugin }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Resolve tag from package.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(jq -r .version "$DIR/package.json")
+          TAG="$NAME/v$VERSION"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag '$TAG' already exists. Bump version in $DIR/package.json first."
+            exit 1
+          fi
+          # A leftover draft from an earlier run is replaced; a published release never is
+          # (the releases-by-tag API does not return drafts, so list them)
+          if gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq ".[] | select(.tag_name == \"$TAG\" and .draft == false) | .id" | grep -q .; then
+            echo "::error::Release '$TAG' is already published."
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ${{ env.DIR }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ env.DIR }}
+        run: npm ci
+
+      - name: Test
+        working-directory: ${{ env.DIR }}
+        run: npm test
+
+      - name: Build assets
+        working-directory: ${{ env.DIR }}
+        run: |
+          npm run build
+          npm run test:dist
+          cp ../../LICENSE .
+          mkdir assets
+          cp dist/index.mjs "assets/$(jq -r .name package.json).mjs"
+          npm pack --pack-destination assets
+          cd assets && sha256sum -- * > SHA256SUMS
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .id" |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          PREV=$(git tag --list "$NAME/v*" --sort=-v:refname | head -n 1)
+          args=(--draft --target "$SHA" --title "$TAG" --generate-notes)
+          if [ -n "$PREV" ]; then args+=(--notes-start-tag "$PREV"); fi
+          gh release create "$TAG" "${args[@]}" "$DIR"/assets/*

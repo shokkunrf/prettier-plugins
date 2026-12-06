@@ -33,6 +33,45 @@ jobs:
       - name: Check formatting
         run: plugins/minimal-diff/node_modules/.bin/prettier --check .
 
+  version:
+    # A release tag must match package.json, and a bumped version must not reuse an existing tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Check plugin versions against tags
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          status=0
+          for pkg in plugins/*/package.json; do
+            name=$(basename "$(dirname "$pkg")")
+            version=$(jq -r .version "$pkg")
+            tag="$name/v$version"
+            if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              continue
+            fi
+            # The tag exists: it must point at a commit whose package.json has the same version
+            tagged=$(git show "$tag:$pkg" | jq -r .version)
+            if [ "$tagged" != "$version" ]; then
+              echo "::error file=$pkg::Tag '$tag' points at a commit where package.json says $tagged"
+              status=1
+            fi
+            # In a pull request, bumping to an already-tagged version is a mistake
+            if [ -n "$BASE_REF" ]; then
+              base=$(git show "origin/$BASE_REF:$pkg" | jq -r .version)
+              if [ "$base" != "$version" ]; then
+                echo "::error file=$pkg::Version $version was already released as '$tag'; bump to an unused version"
+                status=1
+              fi
+            fi
+          done
+          exit $status
+
   test:
     runs-on: ubuntu-latest
     strategy:
