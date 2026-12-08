@@ -27,8 +27,11 @@ This repository formats itself with minimal-diff (see `.prettierrc`). To check f
 
 ## Releasing
 
-1. Bump `version` in `plugins/<name>/package.json`.
-2. Create a GitHub release with the tag `<name>/v<version>`, such as `minimal-diff/v0.1.0`. The CD workflow tests the tag and uploads `<package>.mjs`, `<package>-<version>.tgz`, and `SHA256SUMS`.
+1. Bump `version` in `plugins/<name>/package.json` and merge it to `develop`.
+2. Run **CD: Draft Plugin Release** from the Actions tab, choosing the branch (normally `develop`) and the plugin. It tests and builds that branch, then creates a draft release `<name>/v<version>` with `<package>.mjs`, `<package>-<version>.tgz`, and `SHA256SUMS`.
+3. Review the draft and publish it. Publishing creates the tag.
+
+If the draft is wrong, delete it and run the workflow again. Never move a tag after publishing; bump the version instead.
 
 ## License
 
