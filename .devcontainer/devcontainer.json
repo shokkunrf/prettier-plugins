@@ -1,5 +1,5 @@
 {
-  "image": "ghcr.io/shokkunrf/devcontainer-images/base:4",
+  "image": "ghcr.io/shokkunrf/devcontainer-images/base:4.1.0",
   "features": {
     "ghcr.io/shokkunrf/devcontainer-features/claude-code:1.1.3": {}
   },
