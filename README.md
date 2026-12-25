@@ -27,9 +27,13 @@ This repository formats itself with minimal-diff (see `.prettierrc`). To check f
 
 ## Releasing
 
-1. Bump `version` in `plugins/<name>/package.json` and merge it to `develop`.
-2. Run **CD: Draft Plugin Release** from the Actions tab, choosing the branch (normally `develop`) and the plugin. It tests and builds that branch, then creates a draft release `<name>/v<version>` with `<package>.mjs`, `<package>-<version>.tgz`, and `SHA256SUMS`.
-3. Review the draft and publish it. Publishing creates the tag.
+Dependabot opens its npm version updates against `next`, which holds the next version, so they do not land on `develop` under the released version. Its security updates still target `develop`: change their base to `next` or bump `version` in the same pull request.
+
+1. Merge or close the open pull requests against `next`. Merging `next` deletes it, and GitHub then changes their base to `develop`.
+2. Check that `version` in `plugins/<name>/package.json` on `next` is the version to release, and merge `next` to `develop`.
+3. Run **CD: Draft Plugin Release** from the Actions tab, choosing the branch (normally `develop`) and the plugin. It tests and builds that branch, then creates a draft release `<name>/v<version>` with `<package>.mjs`, `<package>-<version>.tgz`, and `SHA256SUMS`.
+4. Review the draft and publish it. Publishing creates the tag.
+5. Recreate `next` from `develop` and bump `version` there. Without `next`, Dependabot cannot open npm updates.
 
 If the draft is wrong, delete it and run the workflow again. Never move a tag after publishing; bump the version instead.
 

@@ -12,6 +12,8 @@ updates:
   - package-ecosystem: "npm"
     directories:
       - "/plugins/*"
+    # The branch with the next version of the plugins, so that updates do not land on the released version
+    target-branch: "next"
     schedule:
       interval: "weekly"
     groups:
