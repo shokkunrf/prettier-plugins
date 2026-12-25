@@ -3,5 +3,9 @@
   "features": {
     "ghcr.io/shokkunrf/devcontainer-features/claude-code:1.1.3": {}
   },
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/developer/.claude"
+  },
+  "postCreateCommand": ".devcontainer/postCreateCommand.sh",
   "remoteUser": "developer"
 }
