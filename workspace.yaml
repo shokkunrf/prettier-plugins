@@ -1,0 +1,7 @@
+name: prettier-plugins
+control: prettier-plugins
+agent: none
+repos:
+  - name: prettier-plugins
+    url: git@github.com:shokkunrf/prettier-plugins.git
+    default_ref: branch:develop
