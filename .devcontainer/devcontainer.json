@@ -1,7 +1,8 @@
 {
   "image": "ghcr.io/shokkunrf/devcontainer-images/base:4.1.0",
   "features": {
-    "ghcr.io/shokkunrf/devcontainer-features/claude-code:1.1.3": {}
+    "ghcr.io/shokkunrf/devcontainer-features/claude-code:1.1.3": {},
+    "ghcr.io/shokkunrf/was/was:0.2.0": {}
   },
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/developer/.claude"
